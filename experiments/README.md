@@ -71,7 +71,7 @@ FingerGAN's released weights (E03, E17, E20; 406 MB) are not in git: `gdown 1lS8
 Run after the intensive phase, all on **v3 test** once, outside the leaderboard, with E27's hierarchical bootstrap
 (training seed > sampler seed > finger). None of them replaces E09 / E22 as the final model. E29 adds a fourth
 score, **minutiae F1** = 2R / (2R + I + M) in the damage region (R recovered, I invented, M missed MINDTCT minutiae,
-matched one-to-one within 10 px and 30°; damaged prints 0.598). Write-up: [reports/novelty/](../reports/novelty/).
+matched one-to-one within 10 px and 30°; damaged prints 0.598).
 
 | Experiment | What | Status | Result | Code |
 |---|---|---|---|---|

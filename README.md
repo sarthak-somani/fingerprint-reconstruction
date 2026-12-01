@@ -39,7 +39,7 @@ demo/                      Gradio: damage a print -> segmenter/ predicts the mas
 | `config.py` | every path, size, seed and threshold; data version (`FPR_DATA_VERSION`), data paths (`FPR_RAW_DATA`, `FPR_DATA_DIR`) |
 | `preprocessing/` | numbered scripts `00`–`10`: link raw data, index, split, crops, damage preview, eval sets, pairs, train set, minutiae maps, normalisation |
 | `fpr/` | the library, one sub-package per stage: `data/` → `models/` → `training/` → `validation/`, plus `metrics/` (image metrics, NBIS matching) and `experiments.py` (finds experiments, builds their methods) |
-| `experiments/` | one folder per experiment (settings in `params.json`, selected sampler in `selected.json`), grouped as `main/` (the final models and what they are built from), `baselines/`, `ablations/`, `one_step/`; shared entry points `train.py`, `run_experiment.py`, `benchmark.py` |
+| `experiments/` | one folder per experiment (settings in `params.json`, selected sampler in `selected.json`), grouped as `main/` (the final models and what they are built from), `baselines/`, `ablations/`, `one_step/`, `novelty/` (the novelty-assessment experiments E28–E31); shared entry points `train.py`, `run_experiment.py`, `benchmark.py` |
 | `evaluation/` | the evaluator (`evaluate.py`), `run_eval.py`, `compare_experiments.py`, and the result tables in `results/` |
 | `segmenter/` | SegFormer-B0 damage-mask predictor (fine-tuned) |
 | `demo/` | the Gradio test interface for the live demo |
@@ -114,6 +114,12 @@ Final models: mean of 9 runs each (3 training seeds × 3 sampler seeds), hierarc
   [comparison (v3)](evaluation/results/comparison/v3/test/comparison.md),
   [experimental log](experiments/experimental_log.md).
 
+## Novelty assessment
+
+[experiments/novelty/](experiments/novelty/) holds four follow-ups (E28–E31): a hyperparameter search (no gain over
+E09 / E22), a contaminant-type oracle, a minutiae F1 score, and a minutiae vote over several repairs (+0.022 F1).
+Results: [experiments/README.md](experiments/README.md#novelty-assessment-hyperparameters-contaminant-type-minutiae-f1).
+
 ## Code walkthrough guide
 
 | Topic (course list) | Where |
@@ -130,6 +136,8 @@ Final models: mean of 9 runs each (3 training seeds × 3 sampler seeds), hierarc
 | Validation process | `fpr/training/common.py` (`val_batch`) + trainers' `val_loss`; `fpr/validation/quick_check.py` (val EER); `fpr/validation/ccdf_sweep.py`, `ccdf_sweep_v3.py` (sampler selection rules) |
 | Evaluation metrics | `evaluation/evaluate.py` (`ridge_fidelity`, `probe_table`, `headline_scores`), `evaluation/run_eval.py`, `evaluation/compare_experiments.py` (paired tests, Holm), `fpr/metrics/` |
 | Seed robustness | `experiments/main/E27_seed_study/` (`train.py`, `sample.py`, `analysis.py`) |
+| Hyperparameter search | `experiments/novelty/E28_hpo_search/` (`space.py`: trials; `driver.py`: successive halving over GPUs; `rules.py`: selection; `analysis.py`) |
+| Minutiae F1 and voting | `experiments/novelty/E29_type_oracle/minutiae_metric.py` (metric), `experiments/novelty/E31_oracle_vote/vote.py` (vote over k repairs) |
 | Test interface (demo) | `demo/gradio_app.py` (layout), `demo/handlers.py`, `demo/scoring.py` (scores as the evaluator) |
 
 ## Built on
@@ -149,4 +157,7 @@ Final models: mean of 9 runs each (3 training seeds × 3 sampler seeds), hierarc
 - L. Hong, Y. Wan, A. K. Jain. *Fingerprint Image Enhancement*, TPAMI 1998 (E01, orientation field).
 - NIST Biometric Image Software (NBIS 5.0: MINDTCT, BOZORTH3): [nbis_v5_0_0.zip](https://nigos.nist.gov/nist/nbis/nbis_v5_0_0.zip).
 - NIST NFIQ 2: [usnistgov/NFIQ2](https://github.com/usnistgov/NFIQ2). LPIPS: [richzhang/PerceptualSimilarity](https://github.com/richzhang/PerceptualSimilarity).
+- J. Bergstra, Y. Bengio. *Random Search for Hyper-Parameter Optimization*, JMLR 2012 ([paper](https://jmlr.org/papers/v13/bergstra12a.html)); L. Li et al. *Hyperband*, JMLR 2018 ([arXiv 1603.06560](https://arxiv.org/abs/1603.06560)) (E28).
+- V. Saravanan, G. J. Berman, S. J. Sober. *Application of the Hierarchical Bootstrap to Multi-Level Data in Neuroscience*, NBDT 2020 ([arXiv 2007.07797](https://arxiv.org/abs/2007.07797)) (E27–E31 statistics).
+- V. Potlapalli et al. *PromptIR: Prompting for All-in-One Blind Image Restoration*, NeurIPS 2023 ([arXiv 2306.13090](https://arxiv.org/abs/2306.13090)) (E29's degradation-type conditioning).
 - G. Fiumara et al. *NIST Special Database 302*, NIST TN 2007, 2019 ([doi:10.6028/NIST.TN.2007](https://doi.org/10.6028/NIST.TN.2007)).
