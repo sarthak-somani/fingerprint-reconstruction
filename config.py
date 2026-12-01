@@ -53,7 +53,7 @@ DATA_MD = PREPROCESSING_DIR / "DATA.md"              # data counts, written by s
 
 # experiments/: one folder per experiment, grouped (experiments/<group>/EXX_name/).
 EXPERIMENTS_DIR = REPO_ROOT / "experiments"
-EXPERIMENT_GROUPS = ("main", "baselines", "ablations", "one_step")
+EXPERIMENT_GROUPS = ("main", "baselines", "ablations", "one_step", "novelty")
 REFERENCE_PARAMS = EXPERIMENTS_DIR / "main" / "E02_resshift" / "params.json"   # ResShift defaults (fpr/models/schedule.py)
 
 # evaluation/: the main evaluator (evaluation/evaluate.py) and every experiment's results.

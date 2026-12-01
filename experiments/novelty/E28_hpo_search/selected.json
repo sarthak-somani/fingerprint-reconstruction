@@ -1,0 +1,18 @@
+{
+ "run": "r07_b100k",
+ "sampler": {
+  "init": "e02_x0",
+  "t0": 4,
+  "project": true,
+  "k": 1
+ },
+ "runner_up": "r13_b100k",
+ "order": [
+  "r07_b100k",
+  "r13_b100k",
+  "r04_b100k"
+ ],
+ "fmr_gate": "passed",
+ "job": "390304",
+ "time": "2026-11-16 10:47"
+}

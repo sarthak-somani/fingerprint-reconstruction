@@ -29,3 +29,13 @@ __pycache__/
 .pytest_cache/
 .venv*/
 .ipynb_checkpoints/
+
+# Novelty-assessment experiments (E28-E31): per-run artefacts and LaTeX builds
+experiments/novelty/**/eval/
+experiments/novelty/**/runs/
+experiments/novelty/**/minutiae/
+experiments/novelty/**/vote/
+experiments/novelty/**/val_scores/
+reports/**/build/
+reports/**/log_*.out
+reports/**/_mindtct/

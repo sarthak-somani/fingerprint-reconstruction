@@ -1,0 +1,31 @@
+{
+ "setting": null,
+ "tag": "raw",
+ "val_f1_mean_over_models": 0.7523560694405238,
+ "val_f1_raw_mean_over_models": 0.7523560694405238,
+ "per_model": [
+  {
+   "model": "E09",
+   "setting": "raw",
+   "f1": 0.7485779051397868,
+   "precision": 0.7458905065515182,
+   "recall": 0.7565170409789169,
+   "invented": 17.602368866328256,
+   "missed": 16.99492385786802,
+   "recovered": 46.7258883248731,
+   "ridge": 0.9460270244783848
+  },
+  {
+   "model": "E22",
+   "setting": "raw",
+   "f1": 0.7561342337412608,
+   "precision": 0.7543419626747375,
+   "recall": 0.7634222960908945,
+   "invented": 17.516074450084602,
+   "missed": 16.705583756345177,
+   "recovered": 47.015228426395936,
+   "ridge": 0.9459425994029643
+  }
+ ],
+ "rule": "highest v3 val minutiae F1 averaged over E09 and E22; 'raw' (no smoothing) competes too"
+}

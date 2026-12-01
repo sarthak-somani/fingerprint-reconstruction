@@ -65,3 +65,17 @@ FingerGAN's released weights (E03, E17, E20; 406 MB) are not in git: `gdown 1lS8
 |---|---|---|---|---|
 | [E10_ctmsr](one_step/E10_ctmsr/) | CTMSR Stage 1 (You et al., ICCV 2025): consistency training on a ResShift-style trajectory, **one step**, no teacher; E02's 8.1M U-Net; 50k steps | evaluated | −1.8 (8 / 15), pass, 0.800; 0.40 s | `consistency.py`, `reconstructor.py`, `train.py` |
 | [E11_ctmsr_dtm](one_step/E11_ctmsr_dtm/) | CTMSR Stage 2: E10 + Distribution Trajectory Matching (2k iterations), a realism push; E11 − E10 isolates DTM | evaluated | −1.8 (11 / 18), pass, 0.798; 0.40 s | `reconstructor.py`, `train.py` |
+
+## Novelty assessment (hyperparameters, contaminant type, minutiae F1)
+
+Run after the intensive phase, all on **v3 test** once, outside the leaderboard, with E27's hierarchical bootstrap
+(training seed > sampler seed > finger). None of them replaces E09 / E22 as the final model. E29 adds a fourth
+score, **minutiae F1** = 2R / (2R + I + M) in the damage region (R recovered, I invented, M missed MINDTCT minutiae,
+matched one-to-one within 10 px and 30°; damaged prints 0.598). Write-up: [reports/novelty/](../reports/novelty/).
+
+| Experiment | What | Status | Result | Code |
+|---|---|---|---|---|
+| [E28_hpo_search](novelty/E28_hpo_search/) | **v3 val / test.** Hyperparameter search on the E02 / E07 family: λ of minutiae / clDice / edge / mix, η_t gate, κ, mask weight, CCDF sampler (t₀, projection, k); 24 random trials × 25k steps → top 3 at 100k with the sampler grid → winner seeds 1, 2 → v3 test once | done; **no gain**: winner r07_b100k ties E09 / E22 | v3, 3 seeds each: winner +5.53 [+3.85, +7.23], 0.9422; E02 + re-selected sampler (t₀ 1) +5.50, 0.9447 (+0.002 ridge vs E09 / E22, the only supported difference); all pass ([results](novelty/E28_hpo_search/results.md)) | `space.py`, `driver.py`, `train.py`, `score_val.py`, `rules.py`, `test_stage.py`, `analysis.py` |
+| [E29_type_oracle](novelty/E29_type_oracle/) | Does knowing the contaminant type help? E02 / E07 retrained (v2, 100k steps) with the **true** type as 6 one-hot input planes (cond 4 → 10 channels), repaired with the fixed E09 / E22 CCDF sampler; true vs deliberately wrong type at test | done (E07 arm: 3 training seeds) | true type − E22: net rescue +0.06 [−0.86, +0.99], ridge +0.0030 [+0.0022, +0.0037], minutiae F1 +0.0027 [+0.0001, +0.0052]; wrong type: ridge −0.11, F1 −0.12 ([results](novelty/E29_type_oracle/results.md)) | `type_cond.py`, `train.py`, `reconstructor.py`, `test_stage.py`, `minutiae_metric.py`, `analysis.py` |
+| [E30_minutiae_f1](novelty/E30_minutiae_f1/) | Where does minutiae F1 go? Ceiling (clean print in), agreement of minutiae across sampler seeds, Gabor smoothing of the mask region (tuned on val), pixel mean / median of k repairs, MINDTCT noise floor | done | ceiling 0.87 (MINDTCT-limited); smoothing rejected on val; mean / median of k ≤ 5 repairs +0.001 to +0.005 F1; 2-of-3 minutiae vote +0.011 ([README](novelty/E30_minutiae_f1/README.md)) | `common.py`, `repair.py`, `agreement.py`, `smoothing.py`, `sweep.py`, `apply.py`, `ensemble.py` |
+| [E31_oracle_vote](novelty/E31_oracle_vote/) | E29's oracle E22 network + a minutiae vote over k repairs (sampler seeds), k and threshold m chosen on val | done; k* = 9, m = 4 | vote − single repair +0.019 [+0.017, +0.020]; oracle vote 0.768 vs E22 single 0.7465 (+0.022 [+0.019, +0.024]); type adds a constant +0.003, the vote the rest ([results](novelty/E31_oracle_vote/results.md)) | `sample.py`, `vote.py`, `analysis.py` |

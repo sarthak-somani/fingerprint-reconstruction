@@ -1382,3 +1382,114 @@ the seed SDs above.
   where E09 − E04 on score 1 stays unresolved (adj. p 0.106).
 - **Conclusion:** best model = **E09 / E22 tie**, verified across 3 training × 3 sampler seeds; E22 is the
   cheapest (0.43 s per print). Report wording: "E09 and E22 are equivalent; both beat E04 on every seed".
+
+## E28_hpo_search: hyperparameter search over the ResShift aux-loss family (v3 val, v3 test once)
+
+- **Folder:** [E28_hpo_search/](novelty/E28_hpo_search/) (design in its [README](novelty/E28_hpo_search/README.md) and changelog
+  0032; results in [results.md](novelty/E28_hpo_search/results.md), written by `analysis.py`). Jobs 390303 and 390304
+  (a40, 2 GPUs each, 2026-11-15 19:50 → 2026-11-16 16:14).
+- **No new method.** It tunes the E02 / E07 family (the weights behind E09 and E22). This is the
+  "hyperparameter optimisation" item of the report's novelty plan.
+
+### Rationale
+Every λ so far was set by one rule (each term ≈ 20% of L_diff at initialisation, E06–E08), and κ, the η_t gate and
+the mask weight of the diffusion loss were never tuned. The E21–E25 and E13–E16 entries showed that the aux terms
+give no clear net benefit at those λs. E28 asks whether a search over the λs, η_t, κ, the mask weight and the CCDF
+sampler finds a better model, with a selection objective that can rank configurations (v2 val could not: all 17
+E22 sampler configurations had mean genuine score 43.0–43.7).
+
+### Design
+- **Space:** λ of minutiae, clDice, Laplacian edge and MS-SSIM/L1 mix; `eta_max` (η_t gate); κ; `mask_loss_weight`;
+  sampler t₀, projection, mean of k samples. Random search with successive halving, own code.
+- **Stage 1, screen:** 21 random trials + 3 references (E02 settings; E07 settings with training seeds 0 and 1)
+  at 25k steps, scored with the fixed sampler (one-call x₀ start, t₀ 2, projection).
+- **Stages 2–3:** the 3 best trials at 100k steps, each with the full sampler grid (as are the existing E02 and
+  E07 checkpoints, `base_E02` / `base_E07`); the winner retrained with training seeds 1 and 2.
+- **Selection, on v3 val (591 samples) only:** drop candidates whose FMR at τ exceeds the E07 reference's by more
+  than 0.5 points; rank the rest by the mean of their ranks on mean genuine bozorth3 score and ridge fidelity.
+  Sampler by E12's rule. A gap counts only if it exceeds the seed gap |ref_e07 − ref_e07b|. Rules fixed in
+  `params.json` before any result.
+- **Stage 4, v3 test once**, after every choice: the winner's 3 seeds and E02 with its newly selected sampler
+  (3 seeds: the original and E27's retrains), evaluated with `evaluation/evaluate.py` unchanged into
+  `novelty/E28_hpo_search/eval/` (not the leaderboard), compared with E27's 9 runs of E09 and E22 by E27's hierarchical
+  bootstrap.
+
+### Known performance (from the paper)
+Not applicable (a hyperparameter search; see E02, E07 and E09 for the methods).
+
+### Our result
+**Screen (24 trials, 25k steps, v3 val).** Seed gap between the two identical E07 runs: mean genuine score 0.57,
+ridge fidelity 0.0027, accept 0.0051. **No trial beat ref_e07 by more than the gap on both scores**, so the screen
+could not separate the settings. Promoted by rank: r07, r04, r13. Spearman over the 24 trials (descriptive):
+clDice λ 0.53 and κ 0.48 with genuine score; minutiae λ 0.62, mix λ 0.60, η_t 0.52 and κ 0.48 with ridge
+fidelity; mask weight ≈ 0.
+
+![E28 sensitivity](novelty/E28_hpo_search/sensitivity.png)
+
+**Finalists at 100k steps, each with its selected sampler (v3 val):**
+
+| run | settings | sampler | net rescue | ridge |
+|---|---|---|---|---|
+| **r07_b100k (winner)** | clDice 0.83, edge 0.72, mix 0.41, minutiae 0; η_t 1.0; κ 3; mask weight 2 | t₀ 4, projection | 0.0592 | 0.9451 |
+| r04_b100k | minutiae 0.37, clDice 0.86, edge 0.56, mix 0.087; η_t 1.0; κ 3; mask weight 1 | t₀ 4 | 0.0626 | 0.9434 |
+| r13_b100k (runner-up) | minutiae 0.35, clDice 0.14, edge 0.23, mix 0.15; η_t 0.35; κ 3; mask weight 5 | t₀ 1 | 0.0491 | 0.9507 |
+| base_E02 | E02 | t₀ 1 | 0.0474 | 0.9483 |
+| base_E07 | E07 | t₀ 2, projection | 0.0440 | 0.9459 |
+
+The winner's val lead did not survive reseeding: net rescue 0.0406 (seed 1) and 0.0355 (seed 2) against 0.0592
+(seed 0), i.e. back to the level of base_E02 / base_E07. All finalists pass the FMR check.
+
+**v3 test (1,194 samples, 398 fingers), once.** All 6 runs pass the gate.
+
+| run | rescued / broken | net rescue, pts [95% CI] | ridge |
+|---|---|---|---|
+| r07_b100k | 82 / 21 | +5.11 [+3.43, +6.87] | 0.9419 |
+| r07_b100k_s1 | 91 / 22 | +5.78 [+4.10, +7.54] | 0.9418 |
+| r07_b100k_s2 | 91 / 23 | +5.70 [+4.02, +7.54] | 0.9429 |
+| base_E02 (t₀ 1) | 84 / 21 | +5.28 [+3.60, +7.04] | 0.9450 |
+| base_E02_s1 (t₀ 1) | 92 / 27 | +5.44 [+3.69, +7.29] | 0.9449 |
+| base_E02_s2 (t₀ 1) | 92 / 23 | +5.78 [+4.10, +7.54] | 0.9443 |
+
+**Pooled, hierarchical bootstrap** (E09 / E22 = E27's 9 runs each; supported when the CI excludes 0):
+
+| quantity | score 1, pts | score 3 |
+|---|---|---|
+| E28 winner (3 runs) | +5.53 [+3.85, +7.23] | 0.9422 [0.9389, 0.9453] |
+| E02 + tuned sampler (3 runs) | +5.50 [+3.83, +7.20] | 0.9447 [0.9416, 0.9476] |
+| E28 winner − E22 | −0.08 [−1.02, +0.86] | −0.0005 [−0.0014, +0.0003] |
+| E28 winner − E09 | +0.07 [−0.97, +1.10] | −0.0003 [−0.0011, +0.0005] |
+| E02 + tuned sampler − E22 | −0.11 [−1.04, +0.86] | **+0.0020 [+0.0013, +0.0027]** |
+| E02 + tuned sampler − E09 | +0.05 [−0.84, +0.93] | **+0.0022 [+0.0015, +0.0028]** |
+
+- **Tuning the training hyperparameters gave no measurable gain.** The screen could not separate any setting from
+  the E07 reference beyond seed noise, the winner's val lead was seed luck, and on test the winner ties E09 and
+  E22 on both scores (CIs well inside the ±3 point / ±0.01 equivalence margins).
+- **The sampler is the only lever.** E02 with the sampler re-selected on v3 val (one-call x₀ start, t₀ 1 instead
+  of E09's t₀ 2 with projection) ties E09 / E22 on score 1 and is +0.002 above them on ridge fidelity, the only
+  supported difference. It is small (a fifth of the ±0.01 margin) and costs no training.
+- **Descriptive pattern:** higher κ and the shape terms (clDice, mix, minutiae) correlate with better val scores
+  in the 25k-step screen, but those differences sit within the seed gap.
+- **Limits:** the screen ranks 25k-step models; one val set of 20 people picks trials, samplers and the winner;
+  v3 val and test damage the same prints three times, so every statistic is clustered by finger.
+- **Conclusion:** best model unchanged, the **E09 / E22 tie**. Report wording: "a 24-trial search over the loss
+  weights, η_t, κ and the mask weight found no setting better than seed noise; re-selecting the sampler on v3 val
+  gave E02 a small ridge-fidelity gain (+0.002) at equal identity recovery".
+
+## E29–E31: novelty-assessment follow-ups (contaminant type, minutiae F1, minutiae voting)
+
+These three experiments are written up in their own folders (design, results and limits); the summary rows are in
+[README.md](README.md#novelty-assessment-hyperparameters-contaminant-type-minutiae-f1). They are evaluated on v3
+test outside the leaderboard, with E27's hierarchical bootstrap.
+
+- **[E29_type_oracle](novelty/E29_type_oracle/README.md)**: E02 / E07 retrained with the true contaminant type as 6
+  extra input planes. True type vs E22 (3 training seeds): net rescue +0.06 points [−0.86, +0.99] (no effect), ridge
+  fidelity +0.0030 [+0.0022, +0.0037], minutiae F1 +0.0027 [+0.0001, +0.0052]. A wrong type collapses every score
+  (ridge −0.11, F1 −0.12). Adds the **minutiae F1** score (`minutiae_metric.py`): 2R / (2R + I + M) in the damage
+  region; damaged prints 0.598, E09 0.744, E22 0.747.
+- **[E30_minutiae_f1](novelty/E30_minutiae_f1/README.md)**: where minutiae F1 goes. Ceiling (clean print through
+  the network) 0.87, set mostly by MINDTCT's own instability; Gabor smoothing rejected on val (all 16 settings lower
+  F1); pixel mean / median of k repairs +0.001 to +0.005 F1; a 2-of-3 vote over the minutiae of 3 repairs +0.011.
+- **[E31_oracle_vote](novelty/E31_oracle_vote/README.md)**: E29's oracle network + the minutiae vote over k
+  repairs, k and the vote threshold chosen on val (k = 9, m = 4). Test: vote over single repair +0.019 [+0.017,
+  +0.020] at k = 9; oracle vote 0.768 vs E22 single 0.7465, +0.022 [+0.019, +0.024]. The type input adds a constant
+  +0.003, so almost all of the gain comes from voting, which needs no oracle.

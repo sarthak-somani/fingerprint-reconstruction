@@ -1,0 +1,27 @@
+{
+  "data_version": "v2",
+  "_data_note": "trained on v2 like E02 / E07 (whose seed 0-2 runs from E27 are the baselines); evaluated on v3 test like E09 / E22",
+  "families": {
+    "e02": {
+      "source": "E02_resshift", "trainer": "fpr.training.train_resshift",
+      "behind": "E09_ccdf",
+      "note": "E02's plain ResShift loss; E09 is this network with the CCDF sampler"
+    },
+    "e07": {
+      "source": "E07_aux_minutiae_cldice", "trainer": "fpr.training.train_aux",
+      "behind": "E22_ccdf_aux_minutiae_cldice",
+      "note": "E07's loss: ResShift + minutiae L1 + clDice (lambda 0.22 / 0.19, E07's own); E22 is this network with the CCDF sampler"
+    }
+  },
+  "types": {
+    "none": "baseline: E02's / E07's 4 condition channels (on v2 this repeats E02 / E07 themselves, so it is not run)",
+    "oracle": "6 constant planes with the one-hot of the sample's true contaminant appended (10 condition channels)"
+  },
+  "training": {"steps": 100000, "seed": 0, "workers": 14, "label_dropout": 0.0,
+               "_note": "everything else (batch 32, lr 2e-4, EMA 0.999, schedule, kappa, losses) is the family trainer's own params.json"},
+  "debug": {"steps": 20, "batch_size": 4, "workers": 0, "log_every": 5, "checkpoint_every": 10, "val_patches": 8,
+            "warmup_steps": 5},
+  "sampler": {"init": "e02_x0", "t0": 2, "project": true, "k": 1, "seed": 0, "tile_batch": 64,
+              "_note": "the fixed configuration both E09 and E22 selected on v2 val; used for every arm, never re-swept"},
+  "test": {"split": "test", "data_version": "v3"}
+}

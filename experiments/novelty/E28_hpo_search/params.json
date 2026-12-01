@@ -1,0 +1,57 @@
+{
+  "method": "Hyperparameter search on E07's trainer (E02's ResShift U-Net, raw v2 train set): random search at 25k steps, the best 3 retrained at 100k steps, the winner retrained with 2 more seeds; every model sampled CCDF-style (E09's sampler). Selected on v3 val, reported once on v3 test",
+  "base": {
+    "trainer": "experiments/E07_aux_minutiae_cldice/train.py",
+    "train_data_version": "v2",
+    "eval_data_version": "v3"
+  },
+  "space": {
+    "seed": 643,
+    "random_trials": 21,
+    "aux_losses": {
+      "minutiae": {"off": 0.3, "low": 0.05, "high": 1.0},
+      "cldice": {"off": 0.3, "low": 0.05, "high": 1.0},
+      "cv_edge": {"off": 0.3, "low": 0.05, "high": 1.0},
+      "cv_mix": {"off": 0.3, "low": 0.03, "high": 0.5}
+    },
+    "eta_max": [0.2, 0.35, 0.5, 0.75, 1.0],
+    "kappa": [1.0, 1.5, 2.0, 3.0],
+    "mask_loss_weight": [1.0, 2.0, 5.0, 10.0],
+    "_note": "each lam: off with probability 'off', else log-uniform in [low, high], rounded to 2 significant digits. E07: minutiae 0.22, clDice 0.19, eta_max 0.5, kappa 2, mask weight 1. E08: edge 0.27, mix 0.12. The ranges reach below those values because the terms grow from ~20% of L_diff at init to 120-250% by step 100k (changelog 0013 outcome)"
+  },
+  "references": {
+    "ref_e02": {"aux_losses": {}, "eta_max": 0.5, "kappa": 2.0, "mask_loss_weight": 1.0, "seed": 0},
+    "ref_e07": {"aux_losses": {"minutiae": 0.22, "cldice": 0.19}, "eta_max": 0.5, "kappa": 2.0, "mask_loss_weight": 1.0, "seed": 0},
+    "ref_e07b": {"aux_losses": {"minutiae": 0.22, "cldice": 0.19}, "eta_max": 0.5, "kappa": 2.0, "mask_loss_weight": 1.0, "seed": 1},
+    "_note": "trained and scored like every trial. ref_e07 and ref_e07b differ only in the training seed: their gap is the noise a trial must exceed"
+  },
+  "budgets": {
+    "screen_steps": 25000,
+    "full_steps": 100000,
+    "promote": 3,
+    "confirm_seeds": [1, 2],
+    "workers_per_trial": 15,
+    "score_workers": 14
+  },
+  "sampler": {
+    "fixed": {"init": "e02_x0", "t0": 2, "project": true, "k": 1},
+    "plain": {"init": "y0", "t0": 15, "project": false, "k": 1},
+    "grid": {"inits": ["e02_x0"], "t0": [1, 2, 3, 4], "project": [false, true]},
+    "k": [3, 5],
+    "fmr_margin": 0.005,
+    "tile_batch": 64,
+    "seed": 0,
+    "_note": "fixed = E22's and E09's selected configuration (one-call start, t0 2, projection), used for the 25k screen. e02_x0 = the model's own x0 estimate at t = T. k = number of samples averaged (in the model's range, before rounding). fmr_margin is E12's"
+  },
+  "rules": {
+    "promotion": "25k screen: drop trials whose val FMR at tau exceeds ref_e07's by more than fmr_margin; rank the rest by the mean of their ranks on mean genuine bozorth3 score and on ridge fidelity in the mask (rank 1 = best); ties -> higher acceptance at tau. The best 'promote' random trials go to 100k steps (references are never promoted: their 100k models are E02's and E07's checkpoints)",
+    "sampler": "per model, E12's rule: among configurations whose val FMR is at most plain's + fmr_margin, the highest acceptance at tau; ties -> higher mean genuine score -> fewer steps. Then k = 3 or 5 replaces k = 1 only if it is strictly better on (acceptance, mean genuine score) and passes the same FMR check",
+    "winner": "the promotion rule over the 100k finalists, each with its selected sampler",
+    "noise": "a difference from the reference counts only if it exceeds |ref_e07 - ref_e07b| on the same score"
+  },
+  "inference": {
+    "selected": "selected.json",
+    "tile_batch": 64,
+    "seed": 0
+  }
+}
