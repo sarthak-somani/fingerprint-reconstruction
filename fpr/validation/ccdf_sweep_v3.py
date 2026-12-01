@@ -43,14 +43,14 @@ def name(cfg: dict) -> str:
 
 
 def gallery_xyts(pairs: pd.DataFrame, out: Path) -> dict[str, Path]:
-    """{gallery_path: .xyt of the normalised gallery print}, cached in checkpoints/gallery_norm/."""
-    out = {}
+    """{gallery_path: .xyt of the normalised gallery print}, cached in <out>/gallery_norm/."""
+    xyts = {}
     for g in pairs["gallery_path"].unique():
         xyt = out / "gallery_norm" / f"{Path(g).stem}.xyt"
         if not xyt.exists():
             nbis.run_mindtct(normalize(image_io.load_gray(nist.raw_path(g))), xyt.with_suffix(""))
-        out[g] = xyt
-    return out
+        xyts[g] = xyt
+    return xyts
 
 
 def _score_sample(job: tuple) -> pd.DataFrame:
